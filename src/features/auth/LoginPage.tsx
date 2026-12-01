@@ -7,6 +7,7 @@ import { profileById } from '../../config/profiles';
 import { groupById } from '../../config/groups';
 import { Avatar, Toasts } from '../../components/ui';
 import { Logo } from '../../layout/Sidebar';
+import loginOperation from '../../api/operation';
 
 /** Demonstration sign-in. Any password is accepted for a known demo user; nothing is sent anywhere. */
 export function LoginPage() {
@@ -32,24 +33,55 @@ export function LoginPage() {
     }, 450);
   };
 
-  const submit = (e: FormEvent) => {
+  // const submit = (e: FormEvent) => {
+  //   e.preventDefault();
+  //   setError('');
+  //   if (!email.trim() || !password) {
+  //     setError('Enter your email address and password.');
+  //     return;
+  //   }
+  //   const u = store.state.users.find((x) => x.email.toLowerCase() === email.trim().toLowerCase());
+  //   if (!u) {
+  //     setError('We could not find an account with that email address.');
+  //     return;
+  //   }
+  //   if (u.status !== 'Active') {
+  //     setError('This account is inactive. Contact your administrator.');
+  //     return;
+  //   }
+  //   enter(u.id);
+  // };
+
+const submit = async (e: FormEvent) => {
     e.preventDefault();
     setError('');
+
     if (!email.trim() || !password) {
-      setError('Enter your email address and password.');
-      return;
+        setError('Enter your email address and password.');
+        return;
     }
-    const u = store.state.users.find((x) => x.email.toLowerCase() === email.trim().toLowerCase());
-    if (!u) {
-      setError('We could not find an account with that email address.');
-      return;
+
+    setBusy(true);
+
+    try {
+        // Call AUM login API
+        const response = await loginOperation(email.trim(), password);
+
+        console.log("Login Response:", response);
+
+        // Store access token
+        localStorage.setItem("access_token", response.access_token);
+
+        // Redirect to dashboard
+        navigate(from, { replace: true });
+
+    } catch (error) {
+        console.error("Login Error:", error);
+        setError("Login failed. Please check your credentials.");
+    } finally {
+        setBusy(false);
     }
-    if (u.status !== 'Active') {
-      setError('This account is inactive. Contact your administrator.');
-      return;
-    }
-    enter(u.id);
-  };
+};
 
   const personas = DEMO_PERSONAS.map((id) => store.state.users.find((x) => x.id === id)!).filter(Boolean);
 
